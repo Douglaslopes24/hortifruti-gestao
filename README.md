@@ -16,7 +16,7 @@ Nada fica na nuvem. Os dados ficam no PC, na pasta do sistema.
 Requisitos: Windows 10 ou 11 (64 bits) e conta no Tailscale (gratuita).
 
 1. **Tailscale no PC**: instale em <https://tailscale.com/download/windows> e entre com a conta da loja.
-2. Baixe o **`HortifrutiGestao-Instalador.exe`** (na página *Releases* deste repositório) e abra com dois cliques.
+2. Copie o **`HortifrutiGestao-Instalador.exe`** para o PC e abra com dois cliques.
    - O Windows pode mostrar *"O Windows protegeu o computador"*, porque o instalador não tem assinatura digital paga. Clique em **Mais informações › Executar assim mesmo**.
 3. Escolha **PC da loja (servidor + app)** e deixe a pasta `C:\HortifrutiGestao`.
    O instalador já traz o Node.js e tudo o que precisa (não baixa nada). Ele também:
