@@ -1,0 +1,16 @@
+{
+  "porta": 8080,
+  "pastaDados": "./dados",
+  "pastaClientes": "./clientes",
+  "pastaBackups": "./backups",
+  "manterBackups": 30,
+  "permitirRedeLocal": true,
+  "tailscaleCmd": "C:\\Program Files\\Tailscale\\tailscale.exe",
+  "tentativasLogin": 5,
+  "janelaMin": 15,
+  "bloqueioMin": 30,
+  "sessaoHoras": 12,
+  "cadastroMinutos": 10,
+  "whatsapp": true,
+  "bipNoPC": true
+}

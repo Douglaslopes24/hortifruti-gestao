@@ -1,0 +1,9 @@
+node_modules/
+# Dados da loja: nunca vão para o GitHub
+dados/
+clientes/
+backups/
+logs/
+whatsapp-sessao/
+config.json
+*.log
