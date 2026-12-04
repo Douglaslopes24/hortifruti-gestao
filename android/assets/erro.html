@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sem conexão</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Roboto,sans-serif;background:#f3f6f2;color:#1d2a20;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+.c{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);padding:24px;max-width:420px;width:100%;text-align:center}
+h1{font-size:21px;margin:8px 0}p{color:#4b5a4f;line-height:1.45;font-size:15px;text-align:left}
+code{background:#eef2ee;padding:2px 6px;border-radius:6px;word-break:break-all}
+button{width:100%;margin-top:12px;border:0;border-radius:10px;font-size:17px;font-weight:600;padding:14px}
+.p{background:#1d7a3c;color:#fff}.s{background:#eef2ee;color:#1d2a20}
+small{color:#8a968d}
+</style></head><body>
+<div class="c">
+  <div style="font-size:44px">📡</div>
+  <h1>Não consegui falar com o servidor</h1>
+  <p>Endereço: <code id="s"></code></p>
+  <p>Confira:<br>• o computador da loja está ligado;<br>• o Tailscale está ligado neste celular e no computador;<br>• o endereço está certo.</p>
+  <button class="p" onclick="HGApp.tentarDeNovo()">Tentar de novo</button>
+  <button class="s" onclick="HGApp.trocarServidor()">Trocar servidor</button>
+  <p><small id="m"></small></p>
+</div>
+<script>
+var q=new URLSearchParams(location.search);
+document.getElementById('s').textContent=q.get('s')||'';
+document.getElementById('m').textContent=q.get('m')?'Detalhe: '+q.get('m'):'';
+setTimeout(function(){HGApp.tentarDeNovo()},20000);
+</script>
+</body></html>

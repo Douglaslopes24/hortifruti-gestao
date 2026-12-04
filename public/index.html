@@ -396,7 +396,9 @@ const libPDF=()=>lib('/vendor/jspdf.umd.min.js',()=>window.jspdf&&window.jspdf.j
 
 let DL=null;
 async function salvarArq(nome,data){try{const tipo=nome.endsWith('.pdf')?'application/pdf':nome.endsWith('.json')?'application/json':nome.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/octet-stream';
- const b=data instanceof Blob?data:new Blob([data],{type:tipo});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Arquivo pronto: '+nome);return true}
+ const b=data instanceof Blob?data:new Blob([data],{type:tipo});
+ if(window.HGApp&&HGApp.salvarArquivo){const r=new FileReader();await new Promise((ok,er)=>{r.onload=ok;r.onerror=er;r.readAsDataURL(b)});HGApp.salvarArquivo(nome,b.type||tipo,String(r.result).split(',')[1]);return true}
+ const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Arquivo pronto: '+nome);return true}
  catch(e){toast('Não foi possível salvar o arquivo.','err');return false}}
 const pt=s=>String(s??'').replace(/[  ]/g,' ').replace(/[–—]/g,'-');
 async function xlsx(nome,cols,rows,titulo){
@@ -455,7 +457,7 @@ function nav(){const cr=contasRes('receber'),cp=contasRes('pagar');const low=liv
  $('#who').innerHTML=`<b>${esc(ME.nome)}</b>${esc(PAPEIS[ME.papel])}<br><button data-a="sair">Sair</button><div class="sync" id="sync"></div>`;
  $('#bname').innerHTML=`${esc(CFG.nome)}<small>Gestão de vendas e caixa</small>`;setSync()}
 let chartRO=null;
-function render(){if(!READY||!ME)return;PENDING=false;const h=(location.hash||'').slice(1);VIEW=VIEWS.some(v=>v[0]===h)&&pode(h)?h:'inicio';
+function render(){if(!READY||!ME)return;PENDING=false;const h=(location.hash||'').slice(1);VIEW=VIEWS.some(v=>v[0]===h)&&pode(h)?h:'inicio';if(window.HGApp&&HGApp.telaLigada)try{HGApp.telaLigada(VIEW==='pedidos')}catch(e){}
  nav();const v=VIEWS.find(x=>x[0]===VIEW);$('#ttl').textContent=v[1];document.title=v[1]+' – '+CFG.nome;
  if(chartRO){chartRO.disconnect();chartRO=null}
  let html='';try{html=V[VIEW]()}catch(err){console.error(err);html=`<div class="banner">Erro ao montar esta tela: ${esc(err.message)}</div>`}$('#main').innerHTML=(LOADWARN?`<div class="banner">${esc(LOADWARN)}</div>`:'')+(false?`<div class="banner">${MODE==='local'?'Modo local: os dados ficam salvos só neste navegador. Abra pelo claude.ai para salvar no servidor e use o backup em Configurações.':'Os dados não estão sendo salvos neste navegador. Exporte um backup antes de fechar.'}</div>`:'')+(!CAN_WRITE?`<div class="banner">Você tem acesso só de leitura a estes dados.</div>`:'')+html;
@@ -837,7 +839,7 @@ FORM.usuario=f=>{const id=fv(f,'id'),old=id?get('usuarios',id):null,login=fv(f,'
  hist(n,old?'editado':'criado',old?diff(old,n,['nome','login','papel','ativo']):null);put('usuarios',n);addLog(old?'Usuário editado':'Usuário criado',n.nome+' ('+PAPEIS[n.papel]+')');if(old&&old.id===ME.id)ME=n;closeM()};
 ACT.senha=()=>modal('Trocar minha senha',`<form data-form="senha"><div class="fg"><label>Senha atual<input type="password" name="a" required autocomplete="current-password"></label><label>Nova senha<input type="password" name="b" required minlength="6" autocomplete="new-password"></label><label>Repita a nova senha<input type="password" name="c" required autocomplete="new-password"></label></div><div class="mf"><button class="btn pri">Trocar senha</button></div></form>`);
 FORM.senha=async f=>{if(fv(f,'b')!==fv(f,'c')||fv(f,'b').length<6){toast('As senhas não conferem (mínimo 6 caracteres).','err');return}try{await api('/api/senha',{body:{atual:fv(f,'a'),nova:fv(f,'b')}});closeM();toast('Senha alterada')}catch(e){toast(e.message,'err')}};
-ACT.bkexp=()=>{const a=document.createElement('a');a.href='/api/backup';a.download='backup-hortifruti-'+hoje()+'.json';document.body.append(a);a.click();a.remove()};
+ACT.bkexp=async()=>{try{const r=await fetch('/api/backup',{credentials:'same-origin'});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).erro||'Falha ao gerar o backup');await salvarArq('backup-hortifruti-'+hoje()+'.json',await r.blob())}catch(e){toast(e.message,'err')}};
 ACT.bkauto=el=>{let s=null;try{s=JSON.parse(LS.get(el.dataset.k)||'null')}catch(e){}if(!s){toast('Cópia não encontrada.','err');return}confirmaRestaurar(s)};
 function confirmaRestaurar(s){if(!s||s.app!=='hortifruti-gestao'||!s.c){toast('Arquivo de backup inválido.','err');return}const n=sum(COLLS,c=>(s.c[c]||[]).length);
  ask(`Restaurar o backup de ${fdt(s.em)} com ${n} registros? Os dados atuais (menos usuários e aparelhos) serão substituídos por ele; o servidor guarda uma cópia do estado atual antes. Baixe um backup atual antes, se tiver dúvida.`,()=>restaurar(s),{ok:'Restaurar backup',bad:1,t:'Restaurar backup'})}
@@ -886,7 +888,7 @@ const CRATE=`<svg viewBox="0 0 400 300" aria-hidden="true"><defs><linearGradient
 function gate(html){const g=$('#gate');g.style.display='grid';g.innerHTML=html}
 function hideGate(){$('#gate').style.display='none'}
 function telaLogin(msg){gate(`<div class="gbox"><div class="art">${CRATE}</div><form id="flogin"><h1>${esc(CFG.nome)}</h1><p class="mute">Entre com seu login e senha para abrir o caixa.</p>${msg?`<p class="neg">${esc(msg)}</p>`:''}
- <div class="fg" style="grid-template-columns:minmax(0,1fr)"><label>Login<input name="login" required autocomplete="username" autocapitalize="none"></label><label>Senha<input type="password" name="senha" required autocomplete="current-password"></label></div><button class="btn pri big">Entrar</button><p class="note">Esqueceu a senha? Um administrador pode definir uma nova em Configurações. Senhas erradas repetidas bloqueiam este aparelho por um tempo.</p></form></div>`);
+ <div class="fg" style="grid-template-columns:minmax(0,1fr)"><label>Login<input name="login" required autocomplete="username" autocapitalize="none"></label><label>Senha<input type="password" name="senha" required autocomplete="current-password"></label></div><button class="btn pri big">Entrar</button><p class="note">Esqueceu a senha? Um administrador pode definir uma nova em Configurações. Senhas erradas repetidas bloqueiam este aparelho por um tempo.</p>${window.HGApp?'<p class="note"><a href="hgapp:config">Trocar servidor</a></p>':''}</form></div>`);
  const f=$('#flogin');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
    try{await api('/api/login',{body:{login:f.login.value.trim().toLowerCase(),senha:f.senha.value}});await iniciarSessao()}catch(x){telaLogin(x.message)}};setTimeout(()=>f.login.focus(),50)}
 function telaSetup(){gate(`<div class="gbox"><div class="art">${CRATE}</div><form id="fsetup"><h1>Vamos abrir sua banca</h1><p class="mute">Primeiro acesso: crie o administrador do sistema.</p>
@@ -896,7 +898,7 @@ function telaSetup(){gate(`<div class="gbox"><div class="art">${CRATE}</div><for
    try{await api('/api/setup',{body:{loja:f.loja.value.trim(),nome:f.nome.value.trim(),login:f.login.value.trim().toLowerCase(),senha:f.senha.value}});await carregar();READY=true;
     if(f.demo.checked){const p=$('#sprog');await demo((i,n)=>{p.textContent=`Gerando dados de exemplo… ${Math.round(i/n*100)}%`})}await iniciarSessao()}catch(x){b.disabled=false;toast(x.message,'err')}}}
 
-async function sair(){try{await api('/api/logout',{body:{}})}catch(e){}if(ES)ES.close();location.reload()}
+async function sair(){try{await api('/api/logout',{body:{}})}catch(e){}if(window.HGApp&&HGApp.sessaoEncerrada)try{HGApp.sessaoEncerrada()}catch(e){}if(ES)ES.close();location.reload()}
 ACT.sair=()=>{addLog('Saiu do sistema',ME.nome);sair()};
 
 /* ---------- servidor: pedidos do WhatsApp, impressora, aparelhos ---------- */
@@ -913,7 +915,7 @@ function somOk(){try{AUD=AUD||new(window.AudioContext||window.webkitAudioContext
 document.addEventListener('pointerdown',()=>{somOk();paraAlarme()},true);
 document.addEventListener('keydown',()=>{somOk();paraAlarme()},true);
 function bip(n){if(!AUD)return;let t=AUD.currentTime+.02;for(let k=0;k<(n||3);k++){for(const[f,d]of[[1046,.16],[1318,.16],[1568,.22]]){const o=AUD.createOscillator(),g=AUD.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AUD.destination);o.start(t);o.stop(t+d+.02);t+=d+.03}t+=.3}}
-function alarme(msg){bip(3);if(navigator.vibrate)try{navigator.vibrate([400,150,400,150,400])}catch(e){}
+function alarme(msg){bip(3);if(window.HGApp&&HGApp.vibrar)try{HGApp.vibrar(600)}catch(e){}else if(navigator.vibrate)try{navigator.vibrate([400,150,400,150,400])}catch(e){}
  const a=$('#alerta');if(a){$('#alertam').textContent=msg;a.hidden=false}
  if('Notification' in window&&Notification.permission==='granted')try{new Notification('Hortifruti: novo aviso',{body:msg,tag:'hg-pedido',renotify:true})}catch(e){}
  clearInterval(ALT);let k=0;ALT=setInterval(()=>{if(++k>10){clearInterval(ALT);return}bip(2)},6000)}
@@ -1020,7 +1022,7 @@ function evento(m){
  else if(m.t==='impressora'){IMPST=m.s||{};if(IMPST.ok===false)toast(IMPST.msg,'err')}
  else if(m.t==='cadastro'){CADATE=m.ate;changed()}
  else if(m.t==='recarregar'){carregar().then(()=>{changed();toast('Dados atualizados pelo servidor')}).catch(()=>{})}}
-async function iniciarSessao(){await carregar();READY=true;ouvir();hideGate();
+async function iniciarSessao(){await carregar();READY=true;ouvir();hideGate();if(window.HGApp&&HGApp.sessaoAtiva)try{HGApp.sessaoAtiva()}catch(e){}
  if(!$('#alerta'))document.body.insertAdjacentHTML('beforeend','<div id="alerta" hidden role="alert"><span id="alertam"></span><a class="btn sm" href="#pedidos" data-a="paraalarme">Ver pedidos</a><button class="btn sm" data-a="paraalarme">Silenciar</button></div>');render()}
 
 

@@ -1,6 +1,6 @@
-﻿# Remove a inicialização automática e a regra do firewall. Os dados (pastas dados, clientes, backups) ficam.
+﻿# Remove a inicialização automática e as regras do firewall. Os dados (pastas dados, clientes, backups) ficam.
 #Requires -RunAsAdministrator
+& (Join-Path $PSScriptRoot 'parar.ps1')
 Unregister-ScheduledTask -TaskName 'Hortifruti Gestão' -Confirm:$false -ErrorAction SilentlyContinue
 Get-NetFirewallRule -DisplayName 'Hortifruti Gestão*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like '*servidor.js*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-Write-Host 'Hortifruti Gestão desligado e removido da inicialização. Seus dados continuam na pasta do sistema.'
+Write-Output 'Hortifruti Gestao desligado e removido da inicializacao. Os dados continuam na pasta do sistema.'

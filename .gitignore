@@ -7,3 +7,7 @@ logs/
 whatsapp-sessao/
 config.json
 *.log
+dist/
+android/build/
+instalador/build/
+app.ini

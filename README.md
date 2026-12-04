@@ -13,39 +13,49 @@ Nada fica na nuvem. Os dados ficam no PC, na pasta do sistema.
 
 ## 1. Instalação no PC da loja
 
-Requisitos: Windows 10 ou 11, internet para instalar, e conta no Tailscale (gratuita).
+Requisitos: Windows 10 ou 11 (64 bits) e conta no Tailscale (gratuita).
 
 1. **Tailscale no PC**: instale em <https://tailscale.com/download/windows> e entre com a conta da loja.
-2. **Baixe este repositório** (botão *Code › Download ZIP*) e extraia em uma pasta fixa, por exemplo `C:\HortifrutiGestao`.
-3. Abra o **PowerShell como administrador**: menu Iniciar, digite *PowerShell*, botão direito, *Executar como administrador*. Depois rode:
-   ```powershell
-   cd C:\HortifrutiGestao
-   powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1
-   ```
-   O instalador:
-   - instala o Node.js se faltar;
-   - instala as bibliotecas;
+2. Baixe o **`HortifrutiGestao-Instalador.exe`** (na página *Releases* deste repositório) e abra com dois cliques.
+   - O Windows pode mostrar *"O Windows protegeu o computador"*, porque o instalador não tem assinatura digital paga. Clique em **Mais informações › Executar assim mesmo**.
+3. Escolha **PC da loja (servidor + app)** e deixe a pasta `C:\HortifrutiGestao`.
+   O instalador já traz o Node.js e tudo o que precisa (não baixa nada). Ele também:
    - cria o `config.json`;
    - libera a porta **só para o Tailscale e a rede da loja** no Firewall do Windows;
-   - faz o sistema iniciar sozinho quando o Windows liga.
+   - faz o servidor ligar sozinho quando o Windows liga, sem janela;
+   - cria o atalho **Hortifruti Gestão** na Área de Trabalho e no Menu Iniciar.
+4. Abra o atalho e crie o administrador. O primeiro acesso só funciona no próprio PC, nunca pela rede.
 
-   Se o Windows perguntar se o *Node.js* pode acessar redes, clique em **Cancelar**: a regra do firewall já basta.
-4. No próprio PC, abra **http://localhost:8080** e crie o administrador. O primeiro acesso só funciona no PC, nunca pela rede.
+O atalho abre o sistema numa **janela própria** (o Edge em modo app), sem barra de endereço, e o alarme de pedido toca sem precisar clicar na tela antes.
 
-Para ver o servidor funcionando numa janela, em vez de oculto, use `iniciar.bat`. Os registros ficam em `logs\servidor.log`.
+No Menu Iniciar, a pasta *Hortifruti Gestão* também tem **Pasta dos clientes**, **Servidor (janela de diagnóstico)** e **Desinstalar**. Os registros ficam em `C:\HortifrutiGestao\logs\servidor.log`.
 
 Desative a suspensão do PC (*Configurações › Sistema › Energia*). Se o PC dormir, o sistema sai do ar.
 
-## 2. Celulares e tablets (Tailscale)
+**Instalação manual**, sem o instalador: baixe o ZIP do repositório, extraia em `C:\HortifrutiGestao`, abra o PowerShell como administrador e rode `powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1` (instala o Node.js pelo winget).
+
+### Outros computadores (caixa 2, escritório)
+
+Rode o mesmo instalador e escolha **Outro computador (só o app)**. Ele pede o endereço do PC da loja (`100.x.x.x:8080`) e cria o atalho. O Tailscale precisa estar ligado nesse computador, e o administrador aprova o computador na primeira vez (veja abaixo). Para trocar o endereço, rode o instalador de novo.
+
+## 2. Celulares e tablets: app Android
 
 1. Instale o app **Tailscale** no aparelho e entre com a **mesma conta** da loja.
-2. No PC, rode `tailscale ip -4` (ou veja no ícone do Tailscale) para saber o IP, algo como `100.101.102.103`.
-3. No PC, em **Aparelhos e segurança**, clique em **Abrir cadastro por 10 minutos**.
-4. No aparelho, abra `http://100.101.102.103:8080`. Ele mostra **"Aguardando aprovação"** e um **código de 4 números**.
-5. No PC, o aparelho aparece na lista. Confira se o código é o mesmo, dê um nome ("Celular do João") e clique em **Aprovar**.
-6. O aparelho recarrega sozinho e mostra a tela de login.
+2. Baixe o **`HortifrutiGestao.apk`** no celular e abra. O Android pede para **permitir a instalação de apps desta fonte** (do navegador ou do gerenciador de arquivos). Permita e instale.
+3. No app, digite o endereço do PC da loja. No PC, veja o IP no ícone do Tailscale (ou rode `tailscale ip -4`), algo como `100.101.102.103`. O endereço fica `100.101.102.103:8080`.
+4. No PC, em **Aparelhos e segurança**, clique em **Abrir cadastro por 10 minutos**.
+5. O app mostra **"Aguardando aprovação"** e um **código de 4 números**. No PC, confira o código, dê um nome ("Celular do João") e clique em **Aprovar**.
+6. O app recarrega sozinho e mostra a tela de login.
 
-Com o MagicDNS do Tailscale ligado, dá para usar o nome do PC em vez do IP: `http://nome-do-pc:8080`.
+O app:
+- **avisa de pedido novo mesmo fechado**: notificação com alarme e vibração, que toca até alguém abrir. Na primeira vez, permita as notificações e deixe o app **sem restrição de bateria** (ele pede);
+- mantém a **tela ligada** na aba Pedidos;
+- salva PDF, planilha e backup na pasta que você escolher;
+- anexa fotos de comprovantes (da galeria ou dos arquivos).
+
+Para trocar o servidor: na tela de login, toque em **Trocar servidor**.
+
+Sem o app (iPhone, por exemplo), abra o endereço `http://100.101.102.103:8080` no navegador. Funciona igual, só sem o aviso com o app fechado. Com o MagicDNS do Tailscale ligado, dá para usar o nome do PC em vez do IP: `http://nome-do-pc:8080`.
 
 ## 3. Segurança: como o acesso é controlado
 
@@ -175,7 +185,11 @@ Os arquivos são refeitos sozinhos a cada venda, pagamento, fiado ou mudança no
 
 ## 8. Atualizar o sistema
 
-Baixe a versão nova por cima da pasta. As pastas `dados`, `clientes`, `backups`, `whatsapp-sessao` e o `config.json` não vêm no download, então não são apagadas. Depois rode `npm ci --omit=dev` e reinicie o PC ou a tarefa *Hortifruti Gestão*.
+Rode o **instalador novo** por cima. Ele desliga o servidor, troca os arquivos do programa e liga de novo. As pastas `dados`, `clientes`, `backups`, `whatsapp-sessao` e o `config.json` não são tocadas. Desinstalar também não apaga essas pastas.
+
+No celular, instale o APK novo por cima do antigo.
+
+Na instalação manual: baixe a versão nova por cima da pasta, rode `npm ci --omit=dev` e reinicie o PC ou a tarefa *Hortifruti Gestão*.
 
 ## Estrutura
 
@@ -190,7 +204,17 @@ src/bot.js             atendimento automático (conversa → pedido)
 src/whatsapp.js        conexão com o WhatsApp (QR Code)
 public/index.html      a tela do sistema
 scripts/               instalação, execução oculta e remoção no Windows
+instalador/            instalador do Windows (NSIS) e o app para PC
+android/               app Android (WebView + avisos em segundo plano)
 test/                  testes automáticos (npm test)
 ```
 
 Para rodar os testes: `npm install` e depois `npm test`.
+
+### Gerar o instalador e o APK
+
+Os dois são gerados no Linux (ou macOS) e saem na pasta `dist/`:
+
+- **Instalador do Windows**: precisa do NSIS 3 (`apt install nsis`), Node.js, curl e unzip. Rode `instalador/compilar.sh`. Ele baixa o Node.js para Windows (conferindo o SHA-256 oficial) e as bibliotecas de produção para Windows.
+- **APK**: precisa do JDK 17 e do Android SDK com `build-tools;35.0.0` e `platforms;android-35`. Rode `ANDROID_HOME=/caminho/do/sdk android/compilar.sh`.
+  A chave de assinatura é `android/chave.jks` (senha padrão `hortifruti`, troque com `SENHA_CHAVE`). Guarde essa chave: o Android só instala uma versão nova por cima se ela tiver a mesma assinatura.

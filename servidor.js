@@ -281,17 +281,18 @@ app.use(async (req, res, next) => {
   const r = await SEG.porteiro(req);
   if (r.ok) { req.aparelho = r.aparelho; req.ip_ = r.ip; return next(); }
   if (req.path.startsWith('/api/')) return res.status(r.status).json({ erro: r.motivo, pendente: !!r.pendente });
-  res.status(r.status).type('html').send(paginaPorteiro(r));
+  res.status(r.status).type('html').send(paginaPorteiro(r, /HortifrutiApp/.test(req.get('user-agent') || '')));
 });
 
-function paginaPorteiro(r) {
+function paginaPorteiro(r, noApp) {
   const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   let corpo;
   if (r.pendente) corpo = `<h1>Aparelho aguardando aprovação</h1><p>Peça ao administrador para aprovar este aparelho em <b>Aparelhos e segurança</b>.</p><p>Código deste aparelho:</p><p class="cod">${e(r.pendente.codigo)}</p><p class="m">${e(r.pendente.nome)}</p><p class="m">Esta página atualiza sozinha.</p>`;
   else if (r.motivo === 'bloqueado') corpo = '<h1>Acesso bloqueado</h1><p>Este endereço foi bloqueado por segurança. Fale com o administrador da loja.</p>';
   else if (r.fechado) corpo = `<h1>Aparelho não cadastrado</h1><p>Este aparelho não tem permissão de acesso.</p><p>Para cadastrar, o administrador deve clicar em <b>Abrir cadastro de aparelho</b> (Aparelhos e segurança) e você recarrega esta página em seguida.</p><p class="m">Tentativas repetidas bloqueiam este endereço.</p>`;
   else corpo = `<h1>Acesso negado</h1><p>${e(r.motivo)}</p>`;
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${r.pendente ? '<meta http-equiv="refresh" content="6">' : ''}<title>Hortifruti Gestão</title><style>body{font-family:system-ui,sans-serif;background:#f4f8f2;color:#13201a;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box}div{background:#fff;border:1px solid #dde7d8;border-radius:14px;padding:28px;max-width:440px;text-align:center}h1{font-size:1.3em;color:#1d7a3c}.cod{font-size:2.6em;font-weight:700;letter-spacing:.2em;margin:6px 0}.m{color:#55665b;font-size:.9em}</style></head><body><div>${corpo}</div></body></html>`;
+  corpo += '<p><a class="b" href="/">Recarregar</a>' + (noApp ? ' <a class="b s" href="hgapp:config">Trocar servidor</a>' : '') + '</p>';
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${r.pendente ? '<meta http-equiv="refresh" content="6">' : ''}<title>Hortifruti Gestão</title><style>body{font-family:system-ui,sans-serif;background:#f4f8f2;color:#13201a;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box}div{background:#fff;border:1px solid #dde7d8;border-radius:14px;padding:28px;max-width:440px;text-align:center}h1{font-size:1.3em;color:#1d7a3c}.cod{font-size:2.6em;font-weight:700;letter-spacing:.2em;margin:6px 0}.m{color:#55665b;font-size:.9em}.b{display:inline-block;margin:6px 4px 0;padding:10px 16px;border-radius:9px;background:#1d7a3c;color:#fff;text-decoration:none;font-weight:600}.b.s{background:#e8efe6;color:#13201a}</style></head><body><div>${corpo}</div></body></html>`;
 }
 
 const jsonPeq = express.json({ limit: '3mb' }), jsonGrande = express.json({ limit: '200mb' });

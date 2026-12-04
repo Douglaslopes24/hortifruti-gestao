@@ -40,9 +40,9 @@ Passo 'Firewall do Windows'
 Get-NetFirewallRule -DisplayName 'Hortifruti Gestão*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 $origens = @('100.64.0.0/10', 'fd7a:115c:a1e0::/48')
 if ($conf.permitirRedeLocal) { $origens += 'LocalSubnet' }
-New-NetFirewallRule -DisplayName 'Hortifruti Gestão (Tailscale e rede da loja)' -Direction Inbound -Protocol TCP -LocalPort $porta -RemoteAddress $origens -Action Allow -Profile Any | Out-Null
+# A regra é do próprio node.exe: assim o Windows não pergunta nada (clicar em "Cancelar" naquela pergunta cria um bloqueio).
+New-NetFirewallRule -DisplayName 'Hortifruti Gestão (Tailscale e rede da loja)' -Direction Inbound -Program (Get-Command node).Source -Protocol TCP -LocalPort $porta -RemoteAddress $origens -Action Allow -Profile Any | Out-Null
 Write-Host "Porta $porta liberada só para: $($origens -join ', ')"
-Write-Host 'Se o Windows perguntar se o Node.js pode acessar redes, clique em CANCELAR: a regra acima já basta.' -ForegroundColor Yellow
 
 Passo 'Iniciar junto com o Windows'
 $acao = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Raiz\scripts\rodar-oculto.ps1`"" -WorkingDirectory $Raiz
