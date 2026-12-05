@@ -183,7 +183,25 @@ Os arquivos são refeitos sozinhos a cada venda, pagamento, fiado ou mudança no
   Antes de restaurar, o servidor guarda o estado atual. Usuários e aparelhos não são trocados na restauração.
 - **Guarde cópias fora do PC**: pendrive, Google Drive ou OneDrive. Leve as pastas `dados`, `backups` e `clientes`.
 
-## 8. Atualizar o sistema
+## 8. Nota fiscal (MEI)
+
+A nota é emitida no **app do governo**. Esse app não aceita integração com outros sistemas, então o Hortifruti Gestão não emite a nota sozinho: ele deixa os dados prontos e guarda tudo depois.
+
+1. **Cadastre uma vez**:
+   - o **CPF ou CNPJ** dos clientes que pedem nota (*Clientes › Editar*). O sistema confere se o número é válido, inclusive o CNPJ novo com letras;
+   - o **NCM** de cada produto (*Produtos e estoque › Editar*). O campo sugere códigos comuns de hortifrúti; confirme com seu contador.
+2. Na venda, toque em **Nota fiscal** (no recibo ou na lista de *Vendas*). Aparecem o destinatário e os produtos com NCM, CFOP, quantidade, unidade e valores. **Toque num valor para copiar** e cole no app do governo.
+3. Depois de emitir, toque em **Registrar nota emitida** e anexe o **XML** e/ou o **PDF (DANFE)**. Com o XML, o número, a série, a data e a chave são preenchidos sozinhos. Também dá para colar só a chave de acesso.
+
+O que o sistema faz com isso:
+- guarda os arquivos e copia para a pasta do cliente, em `clientes\<cliente>\Notas fiscais`;
+- mostra a nota no recibo, no histórico do cliente e no relatório da pasta do cliente;
+- em *Vendas*, filtra **com nota**, **sem nota** e **empresas (CNPJ) sem nota**. O MEI é obrigado a dar nota quando vende para empresa, e o sistema avisa quando isso fica pendente;
+- em *Relatórios › MEI – receitas brutas por mês*, soma as vendas com e sem nota, mostra quanto do **limite anual do MEI** já foi usado e gera o **Relatório Mensal das Receitas Brutas** em PDF, no modelo oficial, para assinar e guardar. Vendas a prazo contam no mês da venda.
+
+O limite anual (padrão R$ 81.000,00) e o CFOP (padrão 5102) ficam em *Configurações › Nota fiscal (MEI)*. Para cancelar uma nota, use o app do governo. O prazo para cancelar é curto, e cancelar a venda aqui não cancela a nota.
+
+## 9. Atualizar o sistema
 
 Rode o **instalador novo** por cima. Ele desliga o servidor, troca os arquivos do programa e liga de novo. As pastas `dados`, `clientes`, `backups`, `whatsapp-sessao` e o `config.json` não são tocadas. Desinstalar também não apaga essas pastas.
 

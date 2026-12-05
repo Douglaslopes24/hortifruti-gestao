@@ -58,7 +58,7 @@ export class PastasClientes {
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const n = (v) => String((Math.round(v * 100) / 100).toFixed(2)).replace('.', ',');
     const L = [['Data', 'Tipo', 'Descrição', 'Valor', 'Pago', 'Restante', 'Vencimento', 'Situação', 'Dias de atraso', 'Forma'].map(q).join(';')];
-    for (const v of r.vendas) L.push([fdt(v.data), 'Compra', 'Venda nº ' + v.num + ': ' + v.itens.map((i) => `${i.nome} ${N(i.qtd)} ${i.un}`).join(', '), n(v.total), '', '', v.venc ? fd(v.venc) : '', v.st === 'cancelada' ? 'Cancelada' : 'Concluída', '', (v.pag || []).map((p) => p.forma).join(' + ')].map(q).join(';'));
+    for (const v of r.vendas) L.push([fdt(v.data), 'Compra', 'Venda nº ' + v.num + (v.nf && v.nf.num ? ` (${v.nf.tipo || 'NF'} nº ${v.nf.num})` : '') + ': ' + v.itens.map((i) => `${i.nome} ${N(i.qtd)} ${i.un}`).join(', '), n(v.total), '', '', v.venc ? fd(v.venc) : '', v.st === 'cancelada' ? 'Cancelada' : 'Concluída', '', (v.pag || []).map((p) => p.forma).join(' + ')].map(q).join(';'));
     for (const { k, i } of r.contas) L.push([fdt(k.criado || k.venc), 'A prazo', k.desc, n(k.valor), n(i.pago), n(i.rest), fd(k.venc), { aberta: 'Em aberto', atrasada: 'Atrasada', paga: 'Paga', cancelada: 'Cancelada' }[i.st], i.atraso || '', ''].map(q).join(';'));
     for (const p of r.pagos) L.push([fdt(p.data), 'Pagamento', 'Referente a ' + p.desc, n(p.valor), '', '', fd(p.venc), 'Recebido', p.atraso || '', p.forma].map(q).join(';'));
     return '﻿' + L.join('\r\n') + '\r\n';
@@ -129,7 +129,7 @@ export class PastasClientes {
       tabela('Pagamentos recebidos', [['Data', 1.4], ['Referente a', 3], ['Forma', 1.4], ['Pago com atraso', 1.3, 1], ['Valor', 1.2, 1]],
         r.pagos.map((p) => ({ v: [fdt(p.data), p.desc, p.forma, p.atraso ? p.atraso + ' dias' : 'em dia', R(p.valor)] })), 'Nenhum pagamento de fiado registrado.');
       tabela('Histórico de compras', [['Data', 1.4], ['Nº', 0.6, 1], ['Produtos', 4], ['Pagamento', 1.6], ['Total', 1.2, 1]],
-        r.vendas.map((v) => ({ v: [fdt(v.data), String(v.num), v.itens.map((i) => `${i.nome} ${N(i.qtd)} ${i.un}`).join(', '), v.st === 'cancelada' ? 'CANCELADA' : (v.pag || []).map((p) => (p.forma === 'Fiado' ? 'A prazo' : p.forma)).join(' + '), R(v.total)], cor: v.st === 'cancelada' ? cinza : null })), 'Nenhuma compra ainda.');
+        r.vendas.map((v) => ({ v: [fdt(v.data), String(v.num) + (v.nf && v.nf.num ? '\nNF ' + v.nf.num : ''), v.itens.map((i) => `${i.nome} ${N(i.qtd)} ${i.un}`).join(', '), v.st === 'cancelada' ? 'CANCELADA' : (v.pag || []).map((p) => (p.forma === 'Fiado' ? 'A prazo' : p.forma)).join(' + '), R(v.total)], cor: v.st === 'cancelada' ? cinza : null })), 'Nenhuma compra ainda.');
       doc.end();
     });
   }
