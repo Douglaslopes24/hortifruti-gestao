@@ -124,30 +124,6 @@ test('reenvio da mesma venda não duplica nem muda o número', async () => {
   assert.equal(r.j.doc.num, 1);
 });
 
-test('nota fiscal: guarda PDF e XML da venda e copia para a pasta do cliente', async () => {
-  const pdf = Buffer.from('%PDF-1.4\n% nota de teste\n').toString('base64');
-  let r = await admin('POST', '/api/notas/v1', { nome: 'DANFE 123.PDF', data: pdf });
-  assert.equal(r.st, 200, JSON.stringify(r.j));
-  assert.equal(r.j.arq, 'nota-venda-1.pdf');
-  r = await admin('POST', '/api/notas/v1', { nome: 'nota.xml', data: Buffer.from('<?xml version="1.0"?><nfeProc/>').toString('base64') });
-  assert.equal(r.j.arq, 'nota-venda-1.xml');
-  assert.equal((await admin('POST', '/api/notas/v1', { nome: 'virus.exe', data: pdf })).st, 400, 'só PDF ou XML');
-  assert.equal((await admin('POST', '/api/notas/v1', { nome: 'falso.pdf', data: Buffer.from('MZ...').toString('base64') })).st, 400, 'confere o conteúdo');
-  assert.equal((await admin('POST', '/api/notas/nao-existe', { nome: 'a.pdf', data: pdf })).st, 404);
-  const g = await admin('GET', '/api/notas/v1/nota-venda-1.pdf');
-  assert.equal(g.st, 200);
-  assert.equal(g.buf.subarray(0, 5).toString(), '%PDF-');
-  assert.equal((await admin('GET', '/api/notas/v1/..%2F..%2Fconfig.json')).st, 404);
-  const pasta = fs.readdirSync(path.join(dir, 'clientes')).find((d) => d.startsWith('Carla Souza'));
-  assert.ok(fs.existsSync(path.join(dir, 'clientes', pasta, 'Notas fiscais', 'nota-venda-1.pdf')));
-  // O registro da nota fica na própria venda e aparece no relatório do cliente.
-  const e = await admin('GET', '/api/estado');
-  const v = e.j.c.vendas.find((x) => x.id === 'v1');
-  assert.equal((await admin('POST', '/api/doc/vendas', { ...v, nf: { tipo: 'NF-e', num: '123', serie: '1', data: '2026-12-04', chave: '', arqs: ['nota-venda-1.pdf'] } })).st, 200);
-  await espera(2500);
-  assert.match(fs.readFileSync(path.join(dir, 'clientes', pasta, 'movimentacoes.csv'), 'utf8'), /NF-e nº 123/);
-});
-
 test('vendedor só faz o que o perfil permite', async () => {
   let r = await admin('POST', '/api/usuarios', { nome: 'Vendedor', login: 'vend', papel: 'vendedor', senha: 'vende123' });
   assert.equal(r.st, 200);
@@ -161,7 +137,6 @@ test('vendedor só faz o que o perfil permite', async () => {
   assert.equal((await vend('POST', '/api/doc/vendas', { ...r2.j.c.vendas.find((x) => x.id === 'v1'), st: 'cancelada' })).st, 403, 'não cancela');
   assert.equal((await vend('POST', '/api/cfg', { nome: 'x' })).st, 403);
   assert.equal((await vend('GET', '/api/backup')).st, 403);
-  assert.equal((await vend('POST', '/api/notas/v1', { nome: 'a.pdf', data: Buffer.from('%PDF-1').toString('base64') })).st, 403, 'não anexa nota');
   assert.equal((await vend('POST', '/api/doc/usuarios', { id: 'u9', nome: 'x', login: 'x', papel: 'admin' })).st, 403);
 });
 

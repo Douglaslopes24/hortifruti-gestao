@@ -451,48 +451,6 @@ app.get('/api/anexo/:id', exige(), (req, res) => {
   res.type(b[0] === 0x89 ? 'png' : 'jpeg').send(b);
 });
 
-// ----- notas fiscais -----
-// A nota é emitida no app do governo. Aqui ficam guardados o PDF (DANFE) e o XML de cada venda,
-// também copiados para a pasta do cliente ("Notas fiscais").
-const NOTAS = path.join(DADOS, 'notas');
-const ARQ_NOTA = /^nota-venda-\d{1,9}\.(pdf|xml)$/;
-const pastaNota = (v) => String(v.id).replace(/[^A-Za-z0-9_-]/g, '_');
-app.post('/api/notas/:venda', exige('admin', 'caixa'), (req, res) => {
-  const v = A.get('vendas', req.params.venda);
-  if (!v || v.excluido) return res.status(404).json({ erro: 'Venda não encontrada' });
-  const b = req.body || {};
-  const ext = (/\.(pdf|xml)$/i.exec(String(b.nome || '')) || [])[1];
-  if (!ext) return res.status(400).json({ erro: 'Envie o PDF (DANFE) ou o XML da nota' });
-  if (!/^[A-Za-z0-9+/=]+$/.test(String(b.data || ''))) return res.status(400).json({ erro: 'Arquivo inválido' });
-  const buf = Buffer.from(b.data, 'base64');
-  if (!buf.length || buf.length > 2_000_000) return res.status(413).json({ erro: 'Arquivo vazio ou grande demais (máximo 2 MB)' });
-  const tipo = ext.toLowerCase();
-  if (tipo === 'pdf' && buf.subarray(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ erro: 'Este arquivo não é um PDF' });
-  if (tipo === 'xml' && !/^(﻿)?\s*</.test(buf.subarray(0, 100).toString('utf8'))) return res.status(400).json({ erro: 'Este arquivo não é um XML' });
-  const arq = `nota-venda-${Number(v.num) || 0}.${tipo}`;
-  const dir = path.join(NOTAS, pastaNota(v));
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, arq), buf);
-  const c = v.cli && A.get('clientes', v.cli);
-  if (c && !c.excluido) {
-    try {
-      const pc = path.join(PASTAS.pastaDe(c), 'Notas fiscais');
-      fs.mkdirSync(pc, { recursive: true });
-      fs.writeFileSync(path.join(pc, arq), buf);
-    } catch (e) { logSistema('Não foi possível copiar a nota para a pasta do cliente', e.message); }
-  }
-  addLog(req.u.nome, 'Arquivo de nota fiscal anexado', `Venda nº ${v.num} – ${arq}`);
-  res.json({ arq });
-});
-app.get('/api/notas/:venda/:arq', exige(), (req, res) => {
-  const v = A.get('vendas', req.params.venda);
-  const arq = String(req.params.arq);
-  if (!v || !ARQ_NOTA.test(arq)) return res.status(404).end();
-  const f = path.join(NOTAS, pastaNota(v), arq);
-  if (!fs.existsSync(f)) return res.status(404).end();
-  res.set('Content-Disposition', `attachment; filename="${arq}"`).type(arq.endsWith('.pdf') ? 'application/pdf' : 'application/xml').send(fs.readFileSync(f));
-});
-
 app.get('/api/log', exige('admin', 'caixa'), (req, res) => res.json({ itens: lerLog(60) }));
 app.post('/api/log', exige(), (req, res) => { addLog(req.u.nome, String((req.body || {}).acao || '').slice(0, 80), (req.body || {}).det); res.json({ ok: true }); });
 
