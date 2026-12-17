@@ -1,7 +1,9 @@
-// Servidor do Hortifruti Gestão: roda no PC da loja e é acessado pelo Tailscale.
+// Servidor do Hortifruti Gestão: roda no PC da loja e é acessado pela rede da loja (Wi-Fi)
+// e, se a loja quiser, de fora pelo Tailscale.
 // Inicie com "npm start" (ou iniciar.bat). Primeiro acesso: abra http://localhost:8080 no próprio PC.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -574,6 +576,7 @@ app.post('/api/pastas/atualizar', exige('admin'), (req, res) => { PASTAS.todos()
 // ----- arquivos da tela -----
 app.get('/vendor/jspdf.umd.min.js', (req, res) => res.sendFile(path.join(RAIZ, 'node_modules', 'jspdf', 'dist', 'jspdf.umd.min.js')));
 app.use(express.static(path.join(RAIZ, 'public'), { index: 'index.html', etag: false }));
+app.get('/api/enderecos', exige('admin'), (req, res) => res.json(enderecos()));
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada' }));
 
 app.use((err, req, res, next) => {
@@ -583,12 +586,30 @@ app.use((err, req, res, next) => {
   res.status(st).json({ erro: st >= 500 ? 'Erro interno no servidor' : err.message });
 });
 
+/** Endereços deste PC para abrir nos aparelhos: rede da loja (Wi-Fi/cabo) e Tailscale, se houver. */
+export function enderecos() {
+  const lan = [], ts = [];
+  for (const [nome, lista] of Object.entries(os.networkInterfaces())) {
+    if (/vEthernet|VirtualBox|VMware|Hyper-V|WSL|docker|Loopback/i.test(nome)) continue;
+    for (const e of lista || []) {
+      if (e.internal || e.family !== 'IPv4') continue;
+      const o = origemDoIp(e.address);
+      if (o === 'tailscale') ts.push(e.address);
+      else if (o === 'lan') lan.push(e.address);
+    }
+  }
+  const url = (ip) => `http://${ip}:${conf.porta}`;
+  return { lan: lan.map(url), tailscale: ts.map(url), porta: conf.porta };
+}
+
 // ---------- partida ----------
 export function iniciar() {
   const srv = app.listen(conf.porta, '0.0.0.0', () => {
     logSistema('Servidor iniciado', `porta ${conf.porta}`);
     console_(`Abra no PC: http://localhost:${conf.porta}`);
-    console_('Nos outros aparelhos: http://<IP do Tailscale deste PC>:' + conf.porta);
+    const e = enderecos();
+    for (const u of e.lan) console_('Nos aparelhos da loja (mesmo Wi-Fi): ' + u);
+    for (const u of e.tailscale) console_('De fora da loja, pelo Tailscale: ' + u);
   });
   backupDiario();
   setInterval(backupDiario, 3600000).unref();

@@ -1,5 +1,5 @@
 ﻿# Chamado pelo instalador (HortifrutiGestao-Instalador.exe), como administrador.
-#   -Modo servidor : PC da loja. Cria a configuração, libera o firewall só para o Tailscale/rede da loja
+#   -Modo servidor : PC da loja. Cria a configuração, libera o firewall só para a rede da loja (e o Tailscale, se usar)
 #                    e faz o servidor iniciar sozinho com o Windows.
 #   -Modo app      : outro computador. Só grava o endereço do servidor para o app.
 param(
@@ -50,12 +50,15 @@ if ($Modo -eq 'servidor') {
   }
   if ($ok) { Write-Output 'Servidor no ar.' } else { Write-Output 'O servidor ainda nao respondeu. Veja logs\servidor.log se o app nao abrir.' }
 
+  Write-Output '== Enderecos para abrir nos celulares e outros computadores'
+  $locais = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' -and $_.InterfaceAlias -notmatch 'vEthernet|VirtualBox|VMware|Loopback|Tailscale' }
+  foreach ($l in $locais) { Write-Output "Na loja (mesmo Wi-Fi do PC): http://$($l.IPAddress):$porta" }
+  if (-not $locais) { Write-Output 'Este PC nao esta ligado a nenhuma rede local (Wi-Fi ou cabo).' }
   $ts = 'C:\Program Files\Tailscale\tailscale.exe'
   if (Test-Path $ts) {
     $ip = (& $ts ip -4) 2>$null
-    if ($ip) { Write-Output "Endereco para os celulares e outros PCs: http://${ip}:$porta" }
-    else { Write-Output 'O Tailscale esta instalado, mas desconectado. Abra o Tailscale e entre com a conta da loja.' }
-  } else { Write-Output 'Tailscale nao encontrado. Instale em tailscale.com/download e entre com a conta da loja.' }
+    if ($ip) { Write-Output "De fora da loja, pelo Tailscale: http://${ip}:$porta" }
+  } else { Write-Output 'Opcional: para usar o sistema de fora da loja, instale o Tailscale (tailscale.com/download).' }
 } else {
   $url = $Servidor.Trim().TrimEnd('/')
   if (-not $url) { throw 'Informe o endereco do servidor.' }

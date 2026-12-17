@@ -43,7 +43,7 @@ VIAddVersionKey "LegalCopyright" "${NOME}"
 !define MUI_WELCOMEPAGE_TITLE "Instalar o ${NOME}"
 !define MUI_WELCOMEPAGE_TEXT "Este instalador coloca o ${NOME} neste computador.$\r$\n$\r$\n\
 • No PC da loja: instala o servidor (vendas, caixa, estoque, WhatsApp e impressora) e o app.$\r$\n\
-• Em outro computador: instala só o app, que se conecta ao PC da loja pelo Tailscale.$\r$\n$\r$\n\
+• Em outro computador: instala só o app, que se conecta ao PC da loja pela rede da loja (ou pelo Tailscale).$\r$\n$\r$\n\
 Seus dados não são apagados ao atualizar ou desinstalar."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -53,7 +53,7 @@ Page custom PaginaServidor PaginaServidorSai
 !define MUI_FINISHPAGE_TITLE "Pronto!"
 !define MUI_FINISHPAGE_TEXT "O ${NOME} foi instalado. O atalho está na Área de Trabalho e no Menu Iniciar.$\r$\n$\r$\n\
 No PC da loja: o servidor já está ligado e liga sozinho com o Windows. No primeiro acesso, crie o administrador.$\r$\n$\r$\n\
-Os celulares e outros computadores precisam do Tailscale ligado, com a mesma conta da loja."
+Para ver o endereço dos celulares, abra Aparelhos e segurança no sistema. O Tailscale é opcional: só é preciso para usar o sistema de fora da loja."
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir o ${NOME} agora"
 !define MUI_FINISHPAGE_RUN_FUNCTION AbrirApp
@@ -156,11 +156,11 @@ Function PaginaServidor
   !insertmacro MUI_HEADER_TEXT "Endereço do servidor" "Onde está o PC da loja?"
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateLabel} 0 0 100% 36u "Digite o endereço do PC da loja. No PC da loja, abra o Tailscale e copie o IP que começa com 100. O endereço fica assim: 100.x.x.x:8080"
+  ${NSD_CreateLabel} 0 0 100% 36u "Digite o endereço do PC da loja, que aparece no sistema em Aparelhos e segurança. Na loja, é algo como 192.168.0.10:8080. De fora da loja, pelo Tailscale, começa com 100."
   Pop $0
   ${NSD_CreateText} 0 42u 100% 13u "$Endereco"
   Pop $CampoEndereco
-  ${NSD_CreateLabel} 0 64u 100% 30u "Este computador também precisa do Tailscale ligado, com a mesma conta da loja. No primeiro acesso, o administrador aprova este computador em Aparelhos e segurança."
+  ${NSD_CreateLabel} 0 64u 100% 30u "Este computador precisa estar na mesma rede (Wi-Fi ou cabo) do PC da loja, ou com o Tailscale ligado. No primeiro acesso, o administrador aprova este computador em Aparelhos e segurança."
   Pop $0
   ${NSD_SetFocus} $CampoEndereco
   nsDialogs::Show

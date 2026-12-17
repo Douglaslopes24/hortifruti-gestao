@@ -1,6 +1,6 @@
 # Hortifruti Gestão: servidor local
 
-Sistema de vendas, caixa, estoque, clientes e fiado que roda **no PC da loja** (Windows) e é usado pelos celulares e tablets da equipe através do **Tailscale**. Também:
+Sistema de vendas, caixa, estoque, clientes e fiado que roda **no PC da loja** (Windows) e é usado pelos celulares e tablets da equipe **pelo Wi-Fi da loja**. Para usar de fora da loja, o **Tailscale** é opcional. Também:
 
 - recebe **pedidos pelo WhatsApp** com atendimento automático;
 - **imprime na térmica** os pedidos e os recibos;
@@ -13,22 +13,23 @@ Nada fica na nuvem. Os dados ficam no PC, na pasta do sistema.
 
 ## 1. Instalação no PC da loja
 
-Requisitos: Windows 10 ou 11 (64 bits) e conta no Tailscale (gratuita).
+Requisitos: Windows 10 ou 11 (64 bits), ligado à rede da loja (Wi-Fi ou cabo).
 
-1. **Tailscale no PC**: instale em <https://tailscale.com/download/windows> e entre com a conta da loja.
-2. Copie o **`HortifrutiGestao-Instalador.exe`** para o PC e abra com dois cliques.
+1. Copie o **`HortifrutiGestao-Instalador.exe`** para o PC e abra com dois cliques.
    - O Windows pode mostrar *"O Windows protegeu o computador"*, porque o instalador não tem assinatura digital paga. Clique em **Mais informações › Executar assim mesmo**.
-3. Escolha **PC da loja (servidor + app)** e deixe a pasta `C:\HortifrutiGestao`.
+2. Escolha **PC da loja (servidor + app)** e deixe a pasta `C:\HortifrutiGestao`.
    O instalador já traz o Node.js e tudo o que precisa (não baixa nada). Ele também:
    - cria o `config.json`;
-   - libera a porta **só para o Tailscale e a rede da loja** no Firewall do Windows;
+   - libera a porta **só para a rede da loja** (e para o Tailscale, se você usar) no Firewall do Windows;
    - faz o servidor ligar sozinho quando o Windows liga, sem janela;
    - cria o atalho **Hortifruti Gestão** na Área de Trabalho e no Menu Iniciar.
-4. Abra o atalho e crie o administrador. O primeiro acesso só funciona no próprio PC, nunca pela rede.
+3. Abra o atalho e crie o administrador. O primeiro acesso só funciona no próprio PC, nunca pela rede.
 
 O atalho abre o sistema numa **janela própria** (o Edge em modo app), sem barra de endereço, e o alarme de pedido toca sem precisar clicar na tela antes.
 
 No Menu Iniciar, a pasta *Hortifruti Gestão* também tem **Pasta dos clientes**, **Servidor (janela de diagnóstico)** e **Desinstalar**. Os registros ficam em `C:\HortifrutiGestao\logs\servidor.log`.
+
+**Reserve o IP do PC no roteador** ("reserva de DHCP" ou "IP fixo", nas configurações do roteador). Assim o endereço do sistema não muda quando o roteador reinicia.
 
 Desative a suspensão do PC (*Configurações › Sistema › Energia*). Se o PC dormir, o sistema sai do ar.
 
@@ -36,13 +37,13 @@ Desative a suspensão do PC (*Configurações › Sistema › Energia*). Se o PC
 
 ### Outros computadores (caixa 2, escritório)
 
-Rode o mesmo instalador e escolha **Outro computador (só o app)**. Ele pede o endereço do PC da loja (`100.x.x.x:8080`) e cria o atalho. O Tailscale precisa estar ligado nesse computador, e o administrador aprova o computador na primeira vez (veja abaixo). Para trocar o endereço, rode o instalador de novo.
+Rode o mesmo instalador e escolha **Outro computador (só o app)**. Ele pede o endereço do PC da loja (algo como `192.168.0.10:8080`, veja em *Aparelhos e segurança*) e cria o atalho. O computador precisa estar na mesma rede da loja (ou com o Tailscale ligado), e o administrador aprova o computador na primeira vez (veja abaixo). Para trocar o endereço, rode o instalador de novo.
 
 ## 2. Celulares e tablets: app Android
 
-1. Instale o app **Tailscale** no aparelho e entre com a **mesma conta** da loja.
+1. Ligue o celular no **Wi-Fi da loja**, o mesmo do PC. Nas opções dessa rede no celular, use o **MAC do aparelho** em vez do MAC aleatório (*Wi-Fi › rede › Privacidade*); senão o celular pode aparecer como aparelho novo de vez em quando.
 2. Baixe o **`HortifrutiGestao.apk`** no celular e abra. O Android pede para **permitir a instalação de apps desta fonte** (do navegador ou do gerenciador de arquivos). Permita e instale.
-3. No app, digite o endereço do PC da loja. No PC, veja o IP no ícone do Tailscale (ou rode `tailscale ip -4`), algo como `100.101.102.103`. O endereço fica `100.101.102.103:8080`.
+3. No app, digite o endereço do PC da loja. Ele aparece no sistema, no PC, em **Aparelhos e segurança › Endereço para abrir nos aparelhos**: algo como `192.168.0.10:8080`.
 4. No PC, em **Aparelhos e segurança**, clique em **Abrir cadastro por 10 minutos**.
 5. O app mostra **"Aguardando aprovação"** e um **código de 4 números**. No PC, confira o código, dê um nome ("Celular do João") e clique em **Aprovar**.
 6. O app recarrega sozinho e mostra a tela de login.
@@ -55,7 +56,15 @@ O app:
 
 Para trocar o servidor: na tela de login, toque em **Trocar servidor**.
 
-Sem o app (iPhone, por exemplo), abra o endereço `http://100.101.102.103:8080` no navegador. Funciona igual, só sem o aviso com o app fechado. Com o MagicDNS do Tailscale ligado, dá para usar o nome do PC em vez do IP: `http://nome-do-pc:8080`.
+Sem o app (iPhone, por exemplo), abra o endereço `http://192.168.0.10:8080` no navegador. Funciona igual, só sem o aviso com o app fechado.
+
+### Usar de fora da loja (opcional): Tailscale
+
+Sem nada a mais, o sistema só funciona **dentro da loja**, no mesmo Wi-Fi. Para usar de casa ou na rua, sem abrir portas no roteador:
+
+1. Crie uma conta gratuita no Tailscale e instale em <https://tailscale.com/download> no **PC da loja** e em cada **celular** que vai usar de fora, todos com a mesma conta.
+2. Em *Aparelhos e segurança*, aparece um segundo endereço, que começa com `100.` Use esse endereço no app quando estiver fora (*Trocar servidor*).
+3. Cada aparelho pelo Tailscale é aprovado uma vez, como na loja. Com o MagicDNS do Tailscale ligado, dá para usar o nome do PC em vez do IP: `http://nome-do-pc:8080`.
 
 ## 3. Segurança: como o acesso é controlado
 
@@ -63,8 +72,8 @@ Cada acesso passa por estas barreiras, nesta ordem:
 
 | Barreira | O que faz |
 |---|---|
-| Firewall do Windows | A porta só aceita conexões da rede Tailscale (100.64.0.0/10) e da rede local da loja. |
-| Origem do IP | Qualquer IP de fora do Tailscale e da rede da loja é **bloqueado na hora**. |
+| Firewall do Windows | A porta só aceita conexões da rede local da loja e da rede Tailscale (100.64.0.0/10), se usada. |
+| Origem do IP | Qualquer IP de fora da rede da loja (e do Tailscale) é **bloqueado na hora**. |
 | Identidade do aparelho | Pelo Tailscale, o servidor pergunta ao próprio Tailscale (`tailscale whois`) qual aparelho é. Essa identidade é criptográfica e não dá para falsificar. Pela rede da loja, o servidor usa o **endereço MAC** do aparelho. |
 | Aprovação | Só aparelhos **aprovados pelo administrador** chegam à tela de login. Aparelho desconhecido é recusado e, se insistir, o IP é bloqueado. |
 | Login | Senha guardada com *scrypt*. Com **5 senhas erradas em 15 minutos**, o IP fica bloqueado por 30 minutos, e o tempo dobra a cada reincidência. O usuário também é travado depois de muitas falhas. |

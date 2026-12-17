@@ -100,7 +100,7 @@ public class AvisosService extends Service {
                     if (linha.startsWith("data: ")) tratar(linha.substring(6));
                 }
             } catch (Exception e) {
-                // sem rede, servidor desligado ou Tailscale desconectado: tenta de novo
+                // sem rede, fora do Wi-Fi da loja ou servidor desligado: tenta de novo
             } finally {
                 HttpURLConnection c = conexao;
                 if (c != null) c.disconnect();

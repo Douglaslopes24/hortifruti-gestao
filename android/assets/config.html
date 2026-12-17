@@ -16,13 +16,13 @@ button{width:100%;margin-top:18px;background:#1d7a3c;color:#fff;border:0;border-
   <h1>🥬 Hortifruti Gestão</h1>
   <p>Digite o endereço do computador da loja, onde o servidor está instalado.</p>
   <label for="u">Endereço do servidor</label>
-  <input id="u" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="100.101.102.103:8080" required>
+  <input id="u" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="192.168.0.10:8080" required>
   <div class="erro" id="e"></div>
   <button>Conectar</button>
   <div class="dica">
     <b>Onde encontro o endereço?</b><br>
-    No computador da loja, abra o Tailscale e copie o IP que começa com <b>100.</b> — o endereço fica assim: <b>100.x.x.x:8080</b>.<br><br>
-    O Tailscale também precisa estar instalado e ligado neste celular, com a mesma conta.
+    No computador da loja, abra o sistema em <b>Aparelhos e segurança</b>: o endereço aparece lá, algo como <b>192.168.0.10:8080</b>.<br><br>
+    O celular precisa estar no <b>mesmo Wi-Fi</b> da loja. Para usar de fora da loja, ligue o Tailscale (opcional) e use o endereço que começa com <b>100.</b>
   </div>
 </form>
 <script>
@@ -31,7 +31,7 @@ try{u.value=(window.HGApp&&HGApp.servidor()||'').replace(/^https?:\/\//,'')}catc
 document.getElementById('f').onsubmit=function(ev){
   ev.preventDefault();
   var v=u.value.trim();
-  if(!/^(https?:\/\/)?[a-z0-9.\-\[\]:]+(:\d+)?\/?$/i.test(v)){document.getElementById('e').textContent='Endereço inválido. Exemplo: 100.101.102.103:8080';return}
+  if(!/^(https?:\/\/)?[a-z0-9.\-\[\]:]+(:\d+)?\/?$/i.test(v)){document.getElementById('e').textContent='Endereço inválido. Exemplo: 192.168.0.10:8080';return}
   HGApp.salvarServidor(v);
 };
 </script>

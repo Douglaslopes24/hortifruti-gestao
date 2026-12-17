@@ -146,6 +146,23 @@ test('senha errada é recusada', async () => {
   assert.equal(r.st, 401);
 });
 
+test('mostra o endereço da rede da loja e, se houver, o do Tailscale', async () => {
+  const orig = os.networkInterfaces;
+  os.networkInterfaces = () => ({
+    'Wi-Fi': [{ address: '192.168.0.25', family: 'IPv4', internal: false }, { address: 'fe80::1', family: 'IPv6', internal: false }],
+    'vEthernet (WSL)': [{ address: '172.20.0.1', family: 'IPv4', internal: false }],
+    Tailscale: [{ address: '100.101.102.103', family: 'IPv4', internal: false }],
+    Loopback: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+  });
+  try {
+    const r = await admin('GET', '/api/enderecos');
+    assert.equal(r.st, 200);
+    assert.deepEqual(r.j.lan, ['http://192.168.0.25:0']);
+    assert.deepEqual(r.j.tailscale, ['http://100.101.102.103:0']);
+  } finally { os.networkInterfaces = orig; }
+  assert.equal((await cliente()('GET', '/api/enderecos')).st, 401, 'só com login');
+});
+
 test('exporta planilha xlsx', async () => {
   const r = await admin('POST', '/api/xlsx', { aoa: [['Título'], [], ['A', 'B'], [1, 'x']], larguras: [10, 20] });
   assert.equal(r.st, 200);

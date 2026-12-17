@@ -2,8 +2,8 @@
 //
 // Camadas, nesta ordem, para cada requisição:
 //  1. IP bloqueado?            -> recusa sem resposta útil.
-//  2. De onde vem o IP?        -> o próprio PC (127.0.0.1), a rede Tailscale (100.64.0.0/10),
-//                                 a rede local da loja, ou qualquer outro lugar (bloqueio imediato).
+//  2. De onde vem o IP?        -> o próprio PC (127.0.0.1), a rede local da loja, a rede Tailscale
+//                                 (100.64.0.0/10, opcional), ou qualquer outro lugar (bloqueio imediato).
 //  3. Qual aparelho é?         -> Tailscale: identidade criptográfica do nó (tailscale whois).
 //                                 Rede local: endereço MAC lido da tabela ARP do Windows.
 //  4. O aparelho foi aprovado? -> só aparelhos aprovados por um administrador chegam à tela de login.
@@ -177,7 +177,7 @@ export class Seguranca {
   async identificar(ip) {
     const origem = origemDoIp(ip);
     if (origem === 'local') return { origem, chave: 'local', id: 'local', nome: 'PC servidor' };
-    if (origem === 'externo') return { origem, erro: 'Endereço fora da rede Tailscale e da rede da loja' };
+    if (origem === 'externo') return { origem, erro: 'Endereço fora da rede da loja' };
     if (origem === 'lan' && !this.conf.permitirRedeLocal) return { origem, erro: 'Acesso pela rede local desativado' };
     const c = this.cache.get(ip);
     if (c && Date.now() - c.em < 60000) return c.ident;

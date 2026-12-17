@@ -26,14 +26,15 @@ if (-not (Test-Path 'config.json')) { Copy-Item 'config.exemplo.json' 'config.js
 $conf = Get-Content 'config.json' -Raw | ConvertFrom-Json
 $porta = [int]$conf.porta
 
-Passo 'Tailscale'
+Passo 'Endereços para os aparelhos'
+$locais = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' -and $_.InterfaceAlias -notmatch 'vEthernet|VirtualBox|VMware|Loopback|Tailscale' }
+foreach ($l in $locais) { Write-Host "Na loja (mesmo Wi-Fi do PC): http://$($l.IPAddress):$porta" }
 $ts = 'C:\Program Files\Tailscale\tailscale.exe'
 if (Test-Path $ts) {
   $ip = (& $ts ip -4) 2>$null
-  if ($ip) { Write-Host "IP do Tailscale deste PC: $ip  ->  nos aparelhos abra http://${ip}:$porta" }
-  else { Write-Warning 'O Tailscale está instalado, mas não conectado. Abra o Tailscale e entre com a conta da loja.' }
+  if ($ip) { Write-Host "De fora da loja, pelo Tailscale: http://${ip}:$porta" }
 } else {
-  Write-Warning 'Tailscale não encontrado. Instale em https://tailscale.com/download/windows e entre com a conta da loja.'
+  Write-Host 'Opcional: para usar o sistema de fora da loja, instale o Tailscale (https://tailscale.com/download/windows).'
 }
 
 Passo 'Firewall do Windows'
@@ -54,7 +55,7 @@ Write-Host 'O servidor inicia sozinho quando este usuário entra no Windows, e j
 
 Passo 'Pronto'
 Write-Host "1. Neste PC, abra http://localhost:$porta e crie o administrador."
-Write-Host '2. Em Aparelhos e segurança, clique em "Abrir cadastro" e abra o endereço do Tailscale em cada celular/tablet.'
+Write-Host '2. Em Aparelhos e segurança, clique em "Abrir cadastro" e abra o endereço mostrado lá em cada celular/tablet.'
 Write-Host '3. Em Configurações, ligue a impressora e leia o QR Code do WhatsApp.'
 Write-Host 'Dica: desative a suspensão do PC (Configurações > Sistema > Energia) para o sistema ficar sempre no ar.' -ForegroundColor Yellow
 Start-Process "http://localhost:$porta"
