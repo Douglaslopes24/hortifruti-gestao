@@ -163,6 +163,39 @@ test('mostra o endereço da rede da loja e, se houver, o do Tailscale', async ()
   assert.equal((await cliente()('GET', '/api/enderecos')).st, 401, 'só com login');
 });
 
+test('esqueci a senha: código gravado num arquivo do PC redefine a senha do administrador', async () => {
+  const arq = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'RECUPERAR-SENHA.txt');
+  const pc = cliente();
+  let r = await pc('POST', '/api/recuperar/codigo', {});
+  assert.equal(r.st, 200);
+  const txt = fs.readFileSync(arq, 'utf8');
+  const codigo = /Código: (\d{6})/.exec(txt)[1];
+  assert.match(txt, /- admin /, 'o arquivo lista os logins de administrador');
+  r = await pc('POST', '/api/recuperar', { codigo: '000000' === codigo ? '111111' : '000000', login: 'admin', nova: 'nova-senha-1' });
+  assert.equal(r.st, 400, 'código errado');
+  assert.equal((await pc('POST', '/api/recuperar', { codigo, login: 'vend', nova: 'nova-senha-1' })).st, 400, 'só administrador');
+  r = await pc('POST', '/api/recuperar', { codigo, login: 'admin', nova: 'nova-senha-1' });
+  assert.equal(r.st, 200, JSON.stringify(r.j));
+  assert.equal(r.j.me.login, 'admin');
+  assert.ok(!fs.existsSync(arq), 'arquivo apagado depois de usar');
+  assert.equal((await pc('POST', '/api/recuperar', { codigo, login: 'admin', nova: 'outra-senha' })).st, 400, 'código só vale uma vez');
+  assert.equal((await cliente()('POST', '/api/login', { login: 'admin', senha: 'nova-senha-1' })).st, 200, 'entra com a senha nova');
+  assert.equal((await cliente()('POST', '/api/login', { login: 'admin', senha: 'senha-forte' })).st, 401, 'senha antiga não vale mais');
+  // A recuperação encerra as sessões antigas do administrador: entra de novo para os próximos testes.
+  assert.equal((await admin('GET', '/api/estado')).st, 401);
+  assert.equal((await admin('POST', '/api/login', { login: 'admin', senha: 'nova-senha-1' })).st, 200);
+});
+
+test('esqueci a senha: código errado 5 vezes invalida o código', async () => {
+  const pc = cliente();
+  assert.equal((await pc('POST', '/api/recuperar/codigo', {})).st, 200);
+  for (let i = 0; i < 5; i++) await pc('POST', '/api/recuperar', { codigo: 'xxxxxx', login: 'admin', nova: 'nova-senha-2' });
+  const arq = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'RECUPERAR-SENHA.txt');
+  assert.ok(!fs.existsSync(arq));
+  const r = await pc('POST', '/api/recuperar', { codigo: '123456', login: 'admin', nova: 'nova-senha-2' });
+  assert.match(r.j.erro, /vencido/);
+});
+
 test('exporta planilha xlsx', async () => {
   const r = await admin('POST', '/api/xlsx', { aoa: [['Título'], [], ['A', 'B'], [1, 'x']], larguras: [10, 20] });
   assert.equal(r.st, 200);

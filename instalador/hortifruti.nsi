@@ -116,6 +116,7 @@ Section "-App"
   CreateShortCut "$SMPROGRAMS\${NOME}\Desinstalar.lnk" "$INSTDIR\Desinstalar.exe"
   ${If} ${SectionIsSelected} ${SecServidor}
     CreateShortCut "$SMPROGRAMS\${NOME}\Pasta dos clientes.lnk" "$INSTDIR\clientes"
+    CreateShortCut "$SMPROGRAMS\${NOME}\Pasta do sistema (recuperar senha).lnk" "$INSTDIR"
     CreateShortCut "$SMPROGRAMS\${NOME}\Servidor (janela de diagnóstico).lnk" "$INSTDIR\iniciar.bat" "" "$INSTDIR\hortifruti.ico"
   ${EndIf}
 

@@ -66,6 +66,16 @@ Sem nada a mais, o sistema só funciona **dentro da loja**, no mesmo Wi-Fi. Para
 2. Em *Aparelhos e segurança*, aparece um segundo endereço, que começa com `100.` Use esse endereço no app quando estiver fora (*Trocar servidor*).
 3. Cada aparelho pelo Tailscale é aprovado uma vez, como na loja. Com o MagicDNS do Tailscale ligado, dá para usar o nome do PC em vez do IP: `http://nome-do-pc:8080`.
 
+### Esqueci a senha
+
+- **Funcionário:** o administrador define uma senha nova em *Configurações › Usuários*.
+- **Administrador:** no **próprio PC da loja**, abra o sistema e, na tela de login, clique em **Esqueci a senha**.
+  1. O sistema grava um código de 6 números no arquivo `C:\HortifrutiGestao\RECUPERAR-SENHA.txt`. Para abrir a pasta, use o Menu Iniciar › *Hortifruti Gestão* › **Pasta do sistema (recuperar senha)**.
+  2. Abra o arquivo, copie o código e veja o seu login (o arquivo lista os administradores).
+  3. Digite o código, o login e a senha nova. O sistema entra e apaga o arquivo.
+
+O código vale 15 minutos e uma vez só. Pelo celular ou por outro computador não dá para recuperar: só quem está no PC da loja consegue abrir o arquivo.
+
 ## 3. Segurança: como o acesso é controlado
 
 Cada acesso passa por estas barreiras, nesta ordem:

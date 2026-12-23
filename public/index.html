@@ -292,7 +292,7 @@ const live=c=>all(c).filter(x=>!x.excluido);
 const get=(c,id)=>D[c].get(id);
 const Q={};let pend=0;
 MODE='srv';
-let ONLINE=true,ES=null,WA={status:'desligado'},IMPST={},CADATE=0,SOM=false;
+let LOCAL=false,ONLINE=true,ES=null,WA={status:'desligado'},IMPST={},CADATE=0,SOM=false;
 async function api(path,o={}){const temCorpo=o.body!==undefined;
  const r=await fetch(path,{method:o.method||(temCorpo?'POST':'GET'),headers:temCorpo?{'content-type':'application/json','x-hg':'1'}:{'x-hg':'1'},body:temCorpo?JSON.stringify(o.body):undefined,credentials:'same-origin',cache:'no-store'});
  if(o.raw&&r.ok)return r;let j=null;try{j=await r.json()}catch(e){}
@@ -888,9 +888,18 @@ const CRATE=`<svg viewBox="0 0 400 300" aria-hidden="true"><defs><linearGradient
 function gate(html){const g=$('#gate');g.style.display='grid';g.innerHTML=html}
 function hideGate(){$('#gate').style.display='none'}
 function telaLogin(msg){gate(`<div class="gbox"><div class="art">${CRATE}</div><form id="flogin"><h1>${esc(CFG.nome)}</h1><p class="mute">Entre com seu login e senha para abrir o caixa.</p>${msg?`<p class="neg">${esc(msg)}</p>`:''}
- <div class="fg" style="grid-template-columns:minmax(0,1fr)"><label>Login<input name="login" required autocomplete="username" autocapitalize="none"></label><label>Senha<input type="password" name="senha" required autocomplete="current-password"></label></div><button class="btn pri big">Entrar</button><p class="note">Esqueceu a senha? Um administrador pode definir uma nova em Configurações. Senhas erradas repetidas bloqueiam este aparelho por um tempo.</p>${window.HGApp?'<p class="note"><a href="hgapp:config">Trocar servidor</a></p>':''}</form></div>`);
+ <div class="fg" style="grid-template-columns:minmax(0,1fr)"><label>Login<input name="login" required autocomplete="username" autocapitalize="none"></label><label>Senha<input type="password" name="senha" required autocomplete="current-password"></label></div><button class="btn pri big">Entrar</button><p class="note">${LOCAL?'<button type="button" class="btn sm" data-a="esqueci">Esqueci a senha</button> ':''}Esqueceu a senha? ${LOCAL?'Administrador: use o botão acima.':'Um administrador pode definir uma nova em Configurações. Se for a senha do administrador, use <b>Esqueci a senha</b> no próprio PC da loja.'} Senhas erradas repetidas bloqueiam este aparelho por um tempo.</p>${window.HGApp?'<p class="note"><a href="hgapp:config">Trocar servidor</a></p>':''}</form></div>`);
  const f=$('#flogin');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
    try{await api('/api/login',{body:{login:f.login.value.trim().toLowerCase(),senha:f.senha.value}});await iniciarSessao()}catch(x){telaLogin(x.message)}};setTimeout(()=>f.login.focus(),50)}
+ACT.esqueci=async()=>{let j;try{j=await api('/api/recuperar/codigo',{body:{}})}catch(e){toast(e.message,'err');return}
+ gate(`<div class="gbox"><div class="art">${CRATE}</div><form id="frec"><h1>Esqueci a senha</h1>
+ <p class="mute">Um código de 6 números foi gravado neste PC, no arquivo:</p><p><code style="word-break:break-all">${esc(j.arquivo)}</code></p>
+ <p class="note">Abra a pasta do sistema (normalmente <b>C:\\HortifrutiGestao</b>) e dê dois cliques em <b>RECUPERAR-SENHA.txt</b>. O arquivo também mostra os logins dos administradores.</p>
+ <div class="fg" style="grid-template-columns:minmax(0,1fr)"><label>Código<input name="codigo" required inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label>Login do administrador<input name="login" required autocapitalize="none" value="admin"></label><label>Nova senha<input type="password" name="nova" required minlength="6" autocomplete="new-password"></label><label>Repita a nova senha<input type="password" name="nova2" required autocomplete="new-password"></label></div>
+ <button class="btn pri big">Salvar nova senha e entrar</button><p class="note"><a href="#" data-a="voltalogin">Voltar</a> · O código vale 15 minutos.</p></form></div>`);
+ const f=$('#frec');setTimeout(()=>f.codigo.focus(),50);f.onsubmit=async e=>{e.preventDefault();if(f.nova.value!==f.nova2.value){toast('As senhas não conferem.','err');return}const b=f.querySelector('button.pri');b.disabled=true;
+  try{await api('/api/recuperar',{body:{codigo:f.codigo.value.trim(),login:f.login.value.trim().toLowerCase(),nova:f.nova.value}});toast('Senha nova salva');await iniciarSessao()}catch(x){b.disabled=false;toast(x.message,'err')}}};
+ACT.voltalogin=(el,e)=>{if(e)e.preventDefault();telaLogin()};
 function telaSetup(){gate(`<div class="gbox"><div class="art">${CRATE}</div><form id="fsetup"><h1>Vamos abrir sua banca</h1><p class="mute">Primeiro acesso: crie o administrador do sistema.</p>
  <div class="fg"><label class="full">Nome do estabelecimento<input name="loja" required value="Hortifruti Bom Preço"></label><label>Seu nome<input name="nome" required></label><label>Login<input name="login" required autocapitalize="none" value="admin"></label><label>Senha<input type="password" name="senha" required minlength="6" autocomplete="new-password"></label><label>Repita a senha<input type="password" name="senha2" required autocomplete="new-password"></label>
  <label class="ck full"><input type="checkbox" name="demo" checked> Começar com 30 dias de dados de exemplo (pode apagar depois)</label></div><button class="btn pri big">Criar e entrar</button><p class="note" id="sprog"></p></form></div>`);
@@ -1055,7 +1064,7 @@ async function demo(cb){let s=20241204;const rnd=()=>(s=s*16807%2147483647)/2147
 
 /* ---------- início ---------- */
 async function boot(){applyTheme();
- try{const s=await api('/api/sessao');if(s.loja)CFG.nome=s.loja;
+ try{const s=await api('/api/sessao');if(s.loja)CFG.nome=s.loja;LOCAL=!!s.local;
   if(s.precisaSetup)return s.local?telaSetup():gate(`<div class="gbox"><div class="art">${CRATE}</div><h1>Primeiro acesso</h1><p class="mute">A configuração inicial é feita no próprio PC servidor. Abra <b>http://localhost:${esc(location.port||'80')}</b> nele.</p></div>`);
   if(!s.logado)return telaLogin();await iniciarSessao()}
  catch(e){gate(`<div class="gbox"><h1>Sem conexão com o servidor</h1><p class="mute">${esc(e.message)}. Tentando de novo…</p></div>`);setTimeout(boot,5000)}}

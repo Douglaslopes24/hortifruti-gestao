@@ -370,6 +370,53 @@ app.post('/api/login', async (req, res) => {
   entrar(req, res, u);
 });
 
+// ----- esqueci a senha -----
+// Só no próprio PC da loja, e só para quem consegue abrir os arquivos do sistema nesse PC:
+// o código vai para o arquivo RECUPERAR-SENHA.txt, na pasta do sistema.
+const ARQ_RECUP = path.join(RAIZ, 'RECUPERAR-SENHA.txt');
+let recup = null; // {codigo, ate, tentativas}
+const apagarRecup = () => { recup = null; try { fs.rmSync(ARQ_RECUP, { force: true }); } catch { /* aberto no Bloco de Notas */ } };
+app.post('/api/recuperar/codigo', (req, res) => {
+  if (!local(req)) return res.status(403).json({ erro: 'A senha só pode ser recuperada no próprio PC da loja.' });
+  const admins = usuarios().filter((u) => u.papel === 'admin');
+  if (!admins.length) return res.status(409).json({ erro: 'O sistema ainda não tem administrador' });
+  recup = { codigo: String(crypto.randomInt(0, 1e6)).padStart(6, '0'), ate: Date.now() + 15 * 60000, tentativas: 0 };
+  const txt = [
+    'HORTIFRUTI GESTÃO - RECUPERAR SENHA', '',
+    'Código: ' + recup.codigo, '',
+    'Digite este código na tela "Esqueci a senha" do sistema.',
+    'Vale por 15 minutos e só uma vez. Depois disso, este arquivo é apagado.', '',
+    'Administradores cadastrados (login):',
+    ...admins.map((u) => `  - ${u.login}  (${u.nome})${u.ativo === false ? ' - desativado' : ''}`), '',
+    'Se você não pediu este código, apague este arquivo.',
+  ].join('\r\n');
+  fs.writeFileSync(ARQ_RECUP, '\ufeff' + txt + '\r\n');
+  SEG.evento('recuperar_senha', req.ip_, 'Código de recuperação gerado');
+  logSistema('Código de recuperação de senha gerado', ARQ_RECUP);
+  res.json({ arquivo: ARQ_RECUP });
+});
+app.post('/api/recuperar', (req, res) => {
+  if (!local(req)) return res.status(403).json({ erro: 'A senha só pode ser recuperada no próprio PC da loja.' });
+  const { codigo, login, nova } = req.body || {};
+  if (!recup || recup.ate < Date.now()) { apagarRecup(); return res.status(400).json({ erro: 'Código vencido. Peça um código novo.' }); }
+  const ok = String(codigo || '').trim().length === 6 && crypto.timingSafeEqual(Buffer.from(String(codigo).trim().padEnd(6).slice(0, 6)), Buffer.from(recup.codigo));
+  if (!ok) {
+    if (++recup.tentativas >= 5) { apagarRecup(); return res.status(400).json({ erro: 'Código errado muitas vezes. Peça um código novo.' }); }
+    return res.status(400).json({ erro: 'Código errado. Confira no arquivo RECUPERAR-SENHA.txt.' });
+  }
+  const l = String(login || '').toLowerCase().trim();
+  const u = usuarios().find((x) => x.login === l && x.papel === 'admin');
+  if (!u) return res.status(400).json({ erro: 'Login de administrador não encontrado. Os logins estão no arquivo RECUPERAR-SENHA.txt.' });
+  if (String(nova || '').length < 6) return res.status(400).json({ erro: 'A nova senha precisa de pelo menos 6 caracteres' });
+  apagarRecup();
+  A.put('usuarios', { ...u, ativo: true, hash: hashSenha(String(nova)), hist: [...(u.hist || []), { em: agora(), por: 'PC servidor', acao: 'senha redefinida (esqueci a senha)', mud: null }].slice(-60) }, 'recuperação');
+  SEG.encerrarDoUsuario(u.id);
+  SEG.sucessoLogin(req.ip_, u.login);
+  SEG.evento('recuperar_senha', req.ip_, 'Senha redefinida: ' + u.login);
+  addLog(u.nome, 'Senha redefinida no PC servidor', 'Esqueci a senha');
+  entrar(req, res, A.get('usuarios', u.id));
+});
+
 app.post('/api/logout', (req, res) => {
   const tk = cookies(req).hg_s;
   if (tk) SEG.encerrar(tk);
